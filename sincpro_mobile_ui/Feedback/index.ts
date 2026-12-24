@@ -6,7 +6,7 @@ import Loading from "@sincpro/mobile-ui/Feedback/Feedback.Loading";
 import PermissionCard from "@sincpro/mobile-ui/Feedback/Feedback.PermissionCard";
 import Progress from "@sincpro/mobile-ui/Feedback/Feedback.Progress";
 import ProgressCircle from "@sincpro/mobile-ui/Feedback/Feedback.ProgressCircle";
-import Skeleton from "@sincpro/mobile-ui/Feedback/Feedback.Skeleton";
+import Skeleton, { SkeletonLayout } from "@sincpro/mobile-ui/Feedback/Feedback.Skeleton";
 import Spinner from "@sincpro/mobile-ui/Feedback/Feedback.Spinner";
 import SplashScreen from "@sincpro/mobile-ui/Feedback/Feedback.Splash";
 import State from "@sincpro/mobile-ui/Feedback/Feedback.State";
@@ -15,7 +15,10 @@ import { Toast } from "@sincpro/mobile-ui/Feedback/Toast.context";
 export { ErrorBoundary } from "@sincpro/mobile-ui/Feedback/ErrorBoundary";
 export type { ProgressProps } from "@sincpro/mobile-ui/Feedback/Feedback.Progress";
 export type { ProgressCircleProps } from "@sincpro/mobile-ui/Feedback/Feedback.ProgressCircle";
-export type { SkeletonProps } from "@sincpro/mobile-ui/Feedback/Feedback.Skeleton";
+export type {
+  SkeletonLayoutProps,
+  SkeletonProps,
+} from "@sincpro/mobile-ui/Feedback/Feedback.Skeleton";
 export type {
   SpinnerProps,
   SpinnerVariant,
@@ -46,6 +49,7 @@ export const Feedback = {
   State,
   Spinner,
   Skeleton,
+  SkeletonLayout,
   Progress,
   ProgressCircle,
   Banner,

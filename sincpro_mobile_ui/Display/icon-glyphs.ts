@@ -56,6 +56,8 @@ export const MATERIAL_CODEPOINTS: Readonly<Record<BuiltInIconName, number>> = {
   next: 0xe5cc,
   notifications: 0xe7f4,
   package: 0xe1a1,
+  microphone: 0xe029,
+  "stop-recording": 0xe047,
   pause: 0xe034,
   people: 0xe7ef,
   play: 0xe037,

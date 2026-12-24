@@ -80,3 +80,26 @@ test("disabled choices cannot activate and cancellation is always available", as
   await fireEvent.press(screen.getByRole("button", { name: "Cancelar" }));
   expect(close).toHaveBeenCalledTimes(1);
 });
+
+test("a failed save stays open and a retry defers the transition until after close", async () => {
+  const close = jest.fn<() => void>();
+  const closed = jest.fn<() => void>();
+  const save = jest
+    .fn<() => Promise<void>>()
+    .mockRejectedValueOnce(new Error("Revisa el registro"))
+    .mockResolvedValue(undefined);
+  const props = {
+    actions: [{ label: "Guardar y continuar", onPress: save }],
+    onClose: close,
+    onClosed: closed,
+  };
+  const view = await render(<ActionSheet {...props} visible />);
+  await fireEvent.press(screen.getByText("Guardar y continuar"));
+  expect(screen.getByText("Revisa el registro")).toBeTruthy();
+  expect(close).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText("Guardar y continuar"));
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(closed).not.toHaveBeenCalled();
+  await view.rerender(<ActionSheet {...props} visible={false} />);
+  expect(closed).toHaveBeenCalledTimes(1);
+});

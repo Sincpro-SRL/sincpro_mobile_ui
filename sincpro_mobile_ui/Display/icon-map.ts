@@ -62,6 +62,8 @@ export const ICON_MAP = {
   next: { sf: "chevron.right", md: "chevron_right" },
   notifications: { sf: "bell", md: "notifications" },
   package: { sf: "shippingbox", md: "inventory_2" },
+  microphone: { sf: "mic", md: "mic" },
+  "stop-recording": { sf: "stop", md: "stop" },
   pause: { sf: "pause.fill", md: "pause" },
   people: { sf: "person.2", md: "group" },
   play: { sf: "play.fill", md: "play_arrow" },

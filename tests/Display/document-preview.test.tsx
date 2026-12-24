@@ -221,3 +221,31 @@ test("the viewer stays closed while there is no document", async () => {
   await render(<DocumentViewer onClose={jest.fn()} source={null} visible />);
   expect(screen.queryByLabelText("Cerrar")).toBeNull();
 });
+
+test("paged mode shows one page and disables navigation at the ends", async () => {
+  pdfRenderer(async () => ({
+    pageCount: 2,
+    pages: [{ uri: "file:///one.jpg" }, { uri: "file:///two.jpg" }],
+  }));
+  await render(
+    <DocumentViewer
+      onClose={jest.fn()}
+      mode="paged"
+      visible
+      title="Informe"
+      source={{ base64: PDF }}
+    />,
+  );
+  expect(await screen.findByLabelText("Informe, página 1 de 2")).toBeTruthy();
+  expect(screen.getAllByTestId("page-image")).toHaveLength(1);
+  expect(screen.getByLabelText("Página anterior").props.accessibilityState.disabled).toBe(
+    true,
+  );
+  await fireEvent.press(screen.getByLabelText("Página siguiente"));
+  expect(screen.getByLabelText("Informe, página 2 de 2")).toBeTruthy();
+  expect(screen.getByLabelText("Página siguiente").props.accessibilityState.disabled).toBe(
+    true,
+  );
+  await fireEvent.press(screen.getByLabelText("Página anterior"));
+  expect(screen.getByLabelText("Informe, página 1 de 2")).toBeTruthy();
+});

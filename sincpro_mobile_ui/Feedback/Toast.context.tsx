@@ -47,6 +47,8 @@ export interface ToastOptions {
   variant?: ToastVariant;
   duration?: number;
   action?: ToastAction;
+  /** Buttons below the message. Replaces the inline action. Pass [] to clear. */
+  actions?: readonly ToastAction[];
   className?: string;
   render?: (controls: ToastRenderProps) => ReactNode;
   /** Stable id: calling show()/info()/… again with the same id updates the existing toast
@@ -269,6 +271,12 @@ const iconByVariant: Record<Exclude<ToastVariant, "loading">, IconName> = {
   danger: "dismiss",
 };
 
+function mergeActions(options: Partial<ToastOptions>) {
+  if ("actions" in options) return { action: undefined };
+  if ("action" in options) return { actions: undefined };
+  return {};
+}
+
 function ToastItem({
   entry,
   onHide,
@@ -315,6 +323,21 @@ function ToastItem({
             <Toast.Content>
               {entry.title ? <Toast.Title>{entry.title}</Toast.Title> : null}
               {entry.message ? <Toast.Description>{entry.message}</Toast.Description> : null}
+              {entry.actions?.length ? (
+                <View className="mt-2 flex-row flex-wrap gap-2">
+                  {entry.actions.map((action, index) => (
+                    <Toast.Action
+                      className="max-w-full"
+                      key={index}
+                      label={action.label}
+                      onPress={() => {
+                        dismiss();
+                        action.onPress();
+                      }}
+                    />
+                  ))}
+                </View>
+              ) : null}
             </Toast.Content>
             {entry.action ? (
               <Toast.Action
@@ -391,6 +414,7 @@ export function ToastProvider({
       const nextEntry: ToastEntry = {
         ...currentEntry,
         ...options,
+        ...mergeActions(options),
         id: toastId,
         message: options.message ?? currentEntry?.message ?? "",
       };
@@ -409,7 +433,7 @@ export function ToastProvider({
     (id: string, options: Partial<ToastOptions>) => {
       const current = toastsRef.current.find((entry) => entry.id === id);
       if (!current) return;
-      const updated = { ...current, ...options, id };
+      const updated = { ...current, ...options, ...mergeActions(options), id };
       commitToasts(toastsRef.current.map((entry) => (entry.id === id ? updated : entry)));
       scheduleDismiss(id, updated.variant, updated.duration);
     },

@@ -91,6 +91,14 @@ test("a failed remote search is shown instead of an empty list", async () => {
     jest.advanceTimersByTime(300);
   });
   expect(screen.getByText("Sin conexión con Odoo", hidden)).toBeTruthy();
+  expect(screen.queryByText("Sin resultados", hidden)).toBeNull();
+  search.mockResolvedValueOnce(CUSTOMERS);
+  await fireEvent.press(screen.getByText("Reintentar", hidden));
+  await act(async () => {
+    jest.advanceTimersByTime(300);
+  });
+  expect(screen.getByText("Ana Rojas", hidden)).toBeTruthy();
+  expect(screen.queryByText("Sin conexión con Odoo", hidden)).toBeNull();
 });
 
 test("a selected value outside the current results keeps its label", async () => {
@@ -104,4 +112,40 @@ test("a selected value outside the current results keeps its label", async () =>
     />,
   );
   expect(screen.getByRole("button", { name: "Cliente: Ana Rojas" })).toBeTruthy();
+});
+
+test("a read-only relation can be opened but never cleared or replaced", async () => {
+  const open = jest.fn();
+  const edit = jest.fn();
+  await render(
+    <PickerField label="Equipo" readOnly onChange={edit} onClear={edit} onOpen={open}
+      value={0} selectedLabel="Norte" selectedDescription="Zona A" />,
+  );
+  expect(screen.getByText("Zona A")).toBeTruthy();
+  expect(screen.queryByLabelText("Quitar selección de Equipo")).toBeNull();
+  expect(screen.queryByLabelText("Equipo: Norte")).toBeNull();
+  await fireEvent.press(screen.getByLabelText("Abrir Norte"));
+  expect(open).toHaveBeenCalledWith(0);
+  expect(edit).not.toHaveBeenCalled();
+});
+
+test("creation is explicit and only offered for a new normalized label", async () => {
+  const create = jest.fn();
+  const change = jest.fn();
+  const clear = jest.fn();
+  await render(
+    <PickerField label="Cliente" value={2} options={CUSTOMERS} onChange={change}
+      onClear={clear} onCreate={create} testID="choice" />,
+  );
+  await fireEvent.press(screen.getByLabelText("Quitar selección de Cliente"));
+  expect(clear).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByLabelText("Cliente: Ana Rojas"));
+  const input = screen.getByTestId("choice-search", hidden);
+  await fireEvent.changeText(input, " jose paez nunez ");
+  expect(screen.queryByText(/Crear «/, hidden)).toBeNull();
+  await fireEvent.changeText(input, "  Pedro  ");
+  await fireEvent.press(screen.getByText("Crear «Pedro»", hidden));
+  expect(create).toHaveBeenCalledWith("Pedro");
+  expect(change).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("choice-search", hidden)).toBeNull();
 });

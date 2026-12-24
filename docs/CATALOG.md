@@ -69,6 +69,18 @@ See [migration and adoption order](MOBILE_UX_MIGRATION.md).
 
 ### Inputs (`Form`)
 
+Use `Form.PickerField` to choose or inspect a related record. `Form.MultiSelect`
+supports opt-in batch edits of filtered local choices via `bulkActions`.
+For a collection inside a form, use `Form.LineItems` with a summary per item,
+optional quick controls and a footer. `Form.LineItems.Row` works independently.
+See [collection editing and pending changes](./UX-PATTERNS.md#líneas-de-un-formulario).
+
+Compose long forms with `Form.Sections.Root`, `.Index`, `.Summary` and `.Panel`.
+The index opens a sheet, the summary activates the panel before requesting field focus,
+and hidden panels keep drafts. Use `useFormSections()` for a custom index. Mount
+`Form.DirtyActions` inside the existing sticky footer only while edits are pending.
+See [record composition](./UX-PATTERNS.md#fichas-con-varias-secciones).
+
 `Input` (`look`: `card` | `outline`; `secure`), `Select`, `Switch`, `Checkbox`, `RadioButton`, `Dropdown`, `MonetaryInput`, `QuantitySelector`, `FractionalQuantityInput`, `PinInput`, `Slider`, `DatePicker` (Expo native picker), `SearchHistory` (recent searches), `Controlled*` (react-hook-form).
 Action filters live in `Actions`, search in `Navigation`.
 
@@ -87,6 +99,10 @@ fonts through `Form/input-text` (`inputTextStyle()`); a contract test makes ever
 `TextInput` use it.
 
 ### Data Display (`Display`)
+
+`Display.Attachments` shows a bounded preview and opens the full list in a sheet.
+Use `.Row` or `.Thumbnail` separately for a single file. Transfer state belongs to the
+host, and actions receive the original file. See [attachments](./UX-PATTERNS.md#adjuntos-y-transferencias).
 
 `Carousel` provides previous/next actions and a localized page label for short
 collections. `index`/`onIndexChange` support controlled navigation, including restoring
@@ -320,6 +336,23 @@ cleanup. `renderLoading`, root/overlay styles and native test ID customize prese
 toasts include a visible close alternative and Escape dismissal. Theme and transitions
 update live. Custom toast renderers own their close alternative.
 
+Use `action` for one inline button or `actions` for a wrapping row below the message.
+Grouped buttons dismiss before calling the handler so it can show a new toast with
+the same id. With `show` or `update`, setting either option replaces the previous
+buttons. Omitting both preserves them. Pass `actions: []` to clear them. If both are
+provided, `actions` wins. A custom `render` owns all content.
+
+```tsx
+toast.danger("Check the printer connection.", {
+  id: "print",
+  duration: 8000,
+  actions: [
+    { label: "Retry", onPress: retry },
+    { label: "Change printer", onPress: selectPrinter },
+  ],
+});
+```
+
 `Spinner` uses `text` as its accessible name (fallback "Cargando"); `accessibilityLabel`
 overrides it. `Loading` forwards that name, `animated` and `testID` to its indicator.
 Both progress shapes accept `accessibilityLabel`, `accessibilityHint`, native view props,
@@ -331,6 +364,10 @@ Spinner and ProgressCircle default colors follow live theme changes; explicit co
 consumer-controlled. No automatic live announcements on every progress update.
 
 ### Navigation (`Navigation`)
+
+`Navigation.Pager` requests one-based positions via `onChange`. Use `disabled` for
+pending edits and `loading` during a record change. Both arrows remain visible at the
+limits. Set `previousLabel` and `nextLabel` when paging through other content.
 
 `AppBar` (+`Action`, variants default/large/center), `BottomNav` (+ center FAB), `SearchBar` (pill), `Search` (compound field, filter chips, advanced filter sheet, history and suggestions), `CollapsingHeader`, `FloatingBar`, `Menu` (kebab + separators), `SegmentedControl`, `Tabs`, `Steps`, `RowItem`, `MenuButton` (settings/menu row — `Display.MenuButton`).
 
@@ -469,3 +506,5 @@ Native controls use the required `@expo/ui` peer, symbols `expo-symbols`, and lo
 FlashList v2. Storybook's shell still requires Gorhom as a development-only peer;
 the on-device controls addon was removed because it requires the obsolete community
 slider/date picker. Component demonstrations remain interactive through story state.
+
+See [mobile UX patterns](./UX-PATTERNS.md) for MultiSelect, AppBar action states, SkeletonLayout, paged PDFs, audio controls and optional inline video.

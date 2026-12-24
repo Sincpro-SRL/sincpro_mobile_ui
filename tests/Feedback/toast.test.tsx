@@ -272,3 +272,66 @@ test("custom action geometry and native disabled state preserve the interaction 
   await fireEvent.press(action);
   expect(onPress).toHaveBeenCalledTimes(1);
 });
+
+test("notice actions run independently and can replace their own toast", async () => {
+  const change = jest.fn();
+  function Example() {
+    const toast = useToast();
+    return (
+      <Button
+        title="Mostrar"
+        onPress={() =>
+          toast.danger("Sin conexión", {
+            id: "print",
+            actions: [
+              { label: "Cambiar", onPress: change },
+              {
+                label: "Reintentar",
+                onPress: () => toast.loading("Reintentando", { id: "print" }),
+              },
+            ],
+          })
+        }
+      />
+    );
+  }
+  await renderWithToastProvider(<Example />);
+  await fireEvent.press(screen.getByText("Mostrar"));
+  await fireEvent.press(screen.getByRole("button", { name: "Cambiar" }));
+  expect(change).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText("Sin conexión")).toBeNull();
+  await fireEvent.press(screen.getByText("Mostrar"));
+  await fireEvent.press(screen.getByRole("button", { name: "Reintentar" }));
+  expect(screen.getByText("Reintentando")).toBeTruthy();
+  expect(screen.queryByText("Cambiar")).toBeNull();
+  expect(change).toHaveBeenCalledTimes(1);
+});
+
+test("stable ids can switch between inline and grouped actions and clear them", async () => {
+  const action = { label: "Abrir", onPress: jest.fn() };
+  function Example() {
+    const toast = useToast();
+    return (
+      <>
+        <Button title="Una" onPress={() => toast.info("Aviso", { id: "a", action })} />
+        <Button
+          title="Grupo"
+          onPress={() => toast.update("a", { actions: [{ ...action, label: "Ver" }] })}
+        />
+        <Button title="Limpiar" onPress={() => toast.update("a", { actions: [] })} />
+      </>
+    );
+  }
+  await renderWithToastProvider(<Example />);
+  await fireEvent.press(screen.getByText("Una"));
+  await fireEvent.press(screen.getByText("Grupo"));
+  expect(screen.queryByText("Abrir")).toBeNull();
+  expect(screen.getByText("Ver")).toBeTruthy();
+  await fireEvent.press(screen.getByText("Una"));
+  expect(screen.getByText("Abrir")).toBeTruthy();
+  expect(screen.queryByText("Ver")).toBeNull();
+  await fireEvent.press(screen.getByText("Grupo"));
+  await fireEvent.press(screen.getByText("Limpiar"));
+  expect(screen.queryByText("Ver")).toBeNull();
+  expect(screen.getByText("Aviso")).toBeTruthy();
+});

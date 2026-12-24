@@ -165,3 +165,18 @@ test("disabled segmented options expose state and cannot dispatch changes", asyn
   }
   expect(onChange).toHaveBeenCalledTimes(1);
 });
+
+test("busy and disabled header actions preserve names and block taps", async () => {
+  const tap = jest.fn();
+  await render(
+    <>
+      <AppBar.Action label="Guardar" loading onPress={tap} />
+      <AppBar.Action icon="next" accessibilityLabel="Siguiente" disabled onPress={tap} />
+    </>,
+  );
+  const save = screen.getByRole("button", { name: "Guardar" });
+  expect(save.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+  await fireEvent.press(save);
+  await fireEvent.press(screen.getByRole("button", { name: "Siguiente" }));
+  expect(tap).not.toHaveBeenCalled();
+});

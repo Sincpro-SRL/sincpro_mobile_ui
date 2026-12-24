@@ -1,4 +1,6 @@
 import { FlashList } from "@shopify/flash-list";
+import Button from "@sincpro/mobile-ui/Actions/Actions.Button";
+import IconButton from "@sincpro/mobile-ui/Actions/Actions.IconButton";
 import Sheet from "@sincpro/mobile-ui/Dialog/Dialog.Sheet";
 import Icon from "@sincpro/mobile-ui/Display/Display.Icon";
 import { ChoiceRow } from "@sincpro/mobile-ui/Form/choice-row";
@@ -7,7 +9,7 @@ import Pressable from "@sincpro/mobile-ui/primitives/Pressable";
 import { useTheme } from "@sincpro/mobile-ui/theme";
 import { cn } from "@sincpro/mobile-ui/theme/tw";
 import { Typography } from "@sincpro/mobile-ui/Typography";
-import { matchesSearch } from "@sincpro/mobile-ui/utils/search";
+import { matchesSearch, searchKey } from "@sincpro/mobile-ui/utils/search";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, TextInput, View } from "react-native";
 
@@ -15,6 +17,7 @@ export type PickerOption<T extends string | number> = {
   value: T;
   label: string;
   description?: string;
+  disabled?: boolean;
 };
 
 export type PickerFieldProps<T extends string | number> = {
@@ -27,6 +30,13 @@ export type PickerFieldProps<T extends string | number> = {
   search?: (query: string) => Promise<readonly PickerOption<T>[]>;
   /** Shown for a value that is not in the current page of results. */
   selectedLabel?: string;
+  selectedDescription?: string;
+  /** Inspect the selected record, also available in read-only mode. */
+  onOpen?: (value: T) => void;
+  onClear?: () => void;
+  /** Request a creation flow after the search sheet closes. */
+  onCreate?: (query: string) => void;
+  readOnly?: boolean;
   placeholder?: string;
   title?: string;
   searchPlaceholder?: string;
@@ -51,6 +61,11 @@ function PickerField<T extends string | number>({
   options,
   search,
   selectedLabel,
+  selectedDescription,
+  onOpen,
+  onClear,
+  onCreate,
+  readOnly = false,
   placeholder = "Seleccionar",
   title,
   searchPlaceholder = "Buscar…",
@@ -61,36 +76,40 @@ function PickerField<T extends string | number>({
   testID,
 }: PickerFieldProps<T>) {
   const theme = useTheme();
+  const creation = useRef<string | null>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [remote, setRemote] = useState<readonly PickerOption<T>[]>([]);
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<string>();
-  const request = useRef(0);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!open || !search) return;
-    const id = ++request.current;
-    const timer = setTimeout(() => {
-      search(query).then(
-        (found) => {
-          if (id !== request.current) return;
-          setRemote(found);
-          setLoading(false);
-        },
-        (cause: unknown) => {
-          if (id !== request.current) return;
-          setFailure(
-            cause instanceof Error && cause.message.trim()
-              ? cause.message
-              : "No se pudo buscar. Vuelve a intentarlo.",
-          );
-          setLoading(false);
-        },
-      );
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const found = await search(query);
+
+        if (!active) return;
+        setFailure(undefined);
+        setRemote(found);
+        setLoading(false);
+      } catch (cause) {
+        if (!active) return;
+        setFailure(
+          cause instanceof Error && cause.message.trim()
+            ? cause.message
+            : "No se pudo buscar. Vuelve a intentarlo.",
+        );
+        setLoading(false);
+      }
     }, SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [open, query, search]);
+    return () => {
+      clearTimeout(timer);
+      active = false;
+    };
+  }, [open, query, search, attempt]);
 
   const results = useMemo(() => {
     if (search) return remote;
@@ -99,8 +118,24 @@ function PickerField<T extends string | number>({
     );
   }, [options, query, remote, search]);
 
+  const selected = options?.find((option) => option.value === value);
+  const match = remote.find((option) => option.value === value);
   const current =
-    (options ?? remote).find((option) => option.value === value)?.label ?? selectedLabel;
+    value === null
+      ? undefined
+      : (selected?.label ?? selectedLabel ?? match?.label ?? String(value));
+  const detail =
+    value === null
+      ? undefined
+      : (selected?.description ?? selectedDescription ?? match?.description);
+  const blocked = disabled || readOnly;
+  const canCreate =
+    onCreate &&
+    !blocked &&
+    !loading &&
+    !failure &&
+    query.trim() &&
+    !results.some((option) => searchKey(option.label) === searchKey(query));
 
   const startSearch = () => {
     if (!search) return;
@@ -109,6 +144,7 @@ function PickerField<T extends string | number>({
   };
 
   const updateQuery = (text: string) => {
+    if (text === query) return;
     setQuery(text);
     startSearch();
   };
@@ -132,6 +168,7 @@ function PickerField<T extends string | number>({
       return (
         <ChoiceRow
           description={item.description}
+          disabled={blocked || item.disabled}
           label={item.label}
           look="list"
           onPress={() => choose(item)}
@@ -139,7 +176,7 @@ function PickerField<T extends string | number>({
         />
       );
     },
-    [choose, value],
+    [choose, value, blocked],
   );
 
   return (
@@ -147,34 +184,88 @@ function PickerField<T extends string | number>({
       <Typography.Text className="text-text-primary" semibold variant="bodySmall">
         {label}
       </Typography.Text>
-      <Pressable
-        accessibilityHint="Abre la búsqueda de opciones"
-        accessibilityLabel={`${label}: ${current ?? placeholder}`}
-        accessibilityRole="button"
-        accessibilityState={{ disabled, expanded: open }}
-        className="flex-row items-center gap-3 rounded-lg border border-input bg-bg-card px-3"
-        disabled={disabled}
-        onPress={() => {
-          setOpen(true);
-          startSearch();
-        }}
-        style={{ minHeight: 48, minWidth: 48 }}
-      >
-        <Typography.Text
-          className={cn("flex-1", current ? "text-text-primary" : "text-text-tertiary")}
-          style={{ paddingVertical: 12 }}
-        >
-          {current ?? placeholder}
-        </Typography.Text>
-        <Icon color={theme.icon.secondary} name="search" size={18} />
-      </Pressable>
+      <View className="flex-row items-center gap-1">
+        {readOnly ? (
+          <View className="flex-1 py-2">
+            <Typography.Text>{current ?? "Sin selección"}</Typography.Text>
+            {detail ? (
+              <Typography.Text className="text-text-secondary" variant="bodySmall">
+                {detail}
+              </Typography.Text>
+            ) : null}
+          </View>
+        ) : (
+          <Pressable
+            accessibilityHint="Abre la búsqueda de opciones"
+            accessibilityLabel={`${label}: ${current ?? placeholder}`}
+            accessibilityState={{ disabled, expanded: open }}
+            accessibilityValue={detail ? { text: detail } : undefined}
+            className="flex-1 flex-row items-center gap-3 rounded-lg border border-input bg-bg-card px-3 py-2 min-h-12"
+            disabled={disabled}
+            hitSlop={0}
+            onPress={() => {
+              setOpen(true);
+              startSearch();
+            }}
+          >
+            <View className="flex-1">
+              <Typography.Text
+                className={current ? "text-text-primary" : "text-text-tertiary"}
+              >
+                {current ?? placeholder}
+              </Typography.Text>
+              {detail ? (
+                <Typography.Text className="text-text-secondary" variant="bodySmall">
+                  {detail}
+                </Typography.Text>
+              ) : null}
+            </View>
+            <Icon color={theme.icon.secondary} name="search" size={18} />
+          </Pressable>
+        )}
+        {value !== null && onOpen ? (
+          <IconButton
+            accessibilityLabel={`Abrir ${current}`}
+            disabled={disabled}
+            icon="next"
+            onPress={() => onOpen(value)}
+            size="large"
+          />
+        ) : null}
+        {value !== null && !readOnly && onClear ? (
+          <IconButton
+            accessibilityLabel={`Quitar selección de ${label}`}
+            disabled={disabled}
+            icon="close"
+            onPress={onClear}
+            size="large"
+          />
+        ) : null}
+      </View>
       {error ? (
         <Typography.Text accessibilityLiveRegion="polite" className="text-danger">
           {error}
         </Typography.Text>
       ) : null}
       <Sheet
+        footer={
+          canCreate ? (
+            <Button
+              onPress={() => {
+                creation.current = query.trim();
+                close();
+              }}
+              title={`Crear «${query.trim()}»`}
+              variant="outline"
+            />
+          ) : undefined
+        }
         onClose={close}
+        onClosed={() => {
+          const text = creation.current;
+          creation.current = null;
+          if (text && !blocked) onCreate?.(text);
+        }}
         scrollable={false}
         snapPoints={["90%"]}
         testID={testID ? `${testID}-sheet` : undefined}
@@ -198,17 +289,31 @@ function PickerField<T extends string | number>({
           />
           {loading ? <ActivityIndicator color={theme.primary} /> : null}
           {failure ? (
-            <Typography.Text accessibilityRole="alert" className="text-danger">
-              {failure}
-            </Typography.Text>
+            <View className="items-center gap-2 py-4">
+              <Typography.Text accessibilityRole="alert" className="text-danger">
+                {failure}
+              </Typography.Text>
+              <Pressable
+                accessibilityRole="button"
+                className="min-h-12 justify-center px-4"
+                onPress={() => {
+                  startSearch();
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                <Typography.Text className="text-text-accent" semibold>
+                  Reintentar
+                </Typography.Text>
+              </Pressable>
+            </View>
           ) : null}
           <FlashList
-            data={results}
+            data={loading || failure ? [] : results}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
-            keyExtractor={(option) => String(option.value)}
+            keyExtractor={(option) => `${typeof option.value}:${option.value}`}
             ListEmptyComponent={
-              loading ? null : (
+              loading || failure ? null : (
                 <Typography.Text className="py-6 text-center text-text-tertiary">
                   {emptyLabel}
                 </Typography.Text>

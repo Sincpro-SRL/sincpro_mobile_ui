@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, jest, test } from "@jest/globals";
 import Loading from "@sincpro/mobile-ui/Feedback/Feedback.Loading";
 import Progress from "@sincpro/mobile-ui/Feedback/Feedback.Progress";
 import ProgressCircle from "@sincpro/mobile-ui/Feedback/Feedback.ProgressCircle";
-import Skeleton from "@sincpro/mobile-ui/Feedback/Feedback.Skeleton";
+import Skeleton, { SkeletonLayout } from "@sincpro/mobile-ui/Feedback/Feedback.Skeleton";
 import Spinner from "@sincpro/mobile-ui/Feedback/Feedback.Spinner";
 import { DEFAULT_DARK_THEME, DEFAULT_THEME, setActiveTheme } from "@sincpro/mobile-ui/theme";
 import { normalizeProgress } from "@sincpro/mobile-ui/utils/progress";
@@ -366,4 +366,13 @@ test("spinner and circular progress follow live theme colors and preserve explic
   expect(
     StyleSheet.flatten(elementChild(elementChild(spinner)).props.style).borderColor,
   ).toBe(DEFAULT_DARK_THEME.primary);
+});
+
+test("a skeleton layout exposes one busy region", async () => {
+  await render(
+    <SkeletonLayout variant="form" animated={false} accessibilityLabel="Cargando campos" />,
+  );
+  expect(screen.getByLabelText("Cargando campos").props.accessibilityState).toMatchObject({
+    busy: true,
+  });
 });

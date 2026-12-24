@@ -21,6 +21,7 @@ export type ActionSheetAction = {
 export type ActionSheetProps = {
   visible: boolean;
   onClose: () => void;
+  onClosed?: () => void;
   actions: readonly ActionSheetAction[];
   title?: string;
   message?: string;
@@ -31,6 +32,7 @@ export type ActionSheetProps = {
 function ActionSheet({
   visible,
   onClose,
+  onClosed,
   actions,
   title,
   message,
@@ -77,6 +79,7 @@ function ActionSheet({
         />
       }
       onClose={close}
+      onClosed={onClosed}
       testID={testID}
       title={title}
       visible={visible}

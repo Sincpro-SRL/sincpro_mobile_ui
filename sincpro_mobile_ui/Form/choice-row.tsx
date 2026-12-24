@@ -52,6 +52,7 @@ export function ChoiceRow({
   const styles = choice({ look, selected });
   return (
     <Pressable
+      accessibilityHint={description}
       accessibilityLabel={label}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected, selected, disabled }}

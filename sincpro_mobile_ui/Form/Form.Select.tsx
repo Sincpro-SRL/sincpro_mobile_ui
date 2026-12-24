@@ -11,6 +11,8 @@ import { ActivityIndicator, View } from "react-native";
 
 export type SelectOption<T extends string | number> = {
   label: string;
+  description?: string;
+  disabled?: boolean;
   value: T;
 };
 
@@ -50,7 +52,8 @@ function SelectOptions<T extends string | number>({
     <View className="gap-2">
       {options.map((option, index) => (
         <ChoiceRow
-          disabled={blocked}
+          description={option.description}
+          disabled={blocked || option.disabled}
           key={`${index}:${String(option.value)}`}
           label={option.label}
           onPress={() => onSelect(option.value)}

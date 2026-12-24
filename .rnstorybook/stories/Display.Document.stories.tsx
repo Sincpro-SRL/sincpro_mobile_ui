@@ -30,6 +30,7 @@ function useViewer(renderer?: DocumentRenderer) {
     },
     viewer: (
       <DocumentViewer
+        mode="paged"
         onClose={() => setVisible(false)}
         renderer={renderer}
         source={document?.source ?? null}

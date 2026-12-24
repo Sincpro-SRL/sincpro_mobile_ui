@@ -171,3 +171,39 @@ export const TopPosition: Story = {
     </ToastProvider>
   ),
 };
+
+function NoticeExample() {
+  const toast = useToast();
+  return (
+    <Actions.Button
+      onPress={() =>
+        toast.danger("Comprueba la conexión de la impresora.", {
+          title: "No se pudo imprimir",
+          id: "print",
+          duration: 0,
+          actions: [
+            {
+              label: "Reintentar",
+              onPress: () => toast.info("Reintentando…", { id: "print" }),
+            },
+            {
+              label: "Cambiar impresora",
+              onPress: () => toast.info("Selecciona otra impresora"),
+            },
+          ],
+        })
+      }
+      title="Mostrar aviso de impresión"
+    />
+  );
+}
+
+export const MultipleActions: Story = {
+  render: () => (
+    <ToastProvider position="top">
+      <View className="flex-1 justify-center px-4">
+        <NoticeExample />
+      </View>
+    </ToastProvider>
+  ),
+};

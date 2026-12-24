@@ -8,6 +8,7 @@ import {
 import type { DocumentRenderer } from "@sincpro/mobile-ui/Display/document-renderer";
 import State from "@sincpro/mobile-ui/Feedback/Feedback.State";
 import { AppBar } from "@sincpro/mobile-ui/Navigation/Navigation.AppBar";
+import Pager from "@sincpro/mobile-ui/Navigation/Navigation.Pager";
 import { useTheme, useThemeVars } from "@sincpro/mobile-ui/theme";
 import { Typography } from "@sincpro/mobile-ui/Typography";
 import type { DocumentPage, DocumentSource } from "@sincpro/mobile-ui/utils/document";
@@ -23,6 +24,7 @@ const A4_RATIO = 1 / Math.SQRT2;
 
 export interface DocumentViewerProps {
   visible: boolean;
+  mode?: "continuous" | "paged";
   source: DocumentSource | null;
   title?: string;
   onClose: () => void;
@@ -87,6 +89,7 @@ function ViewerPage({ page, width, number, pageCount, label, onError }: ViewerPa
 
 function ViewerContent({
   source,
+  mode,
   title,
   onClose,
   actions,
@@ -95,7 +98,15 @@ function ViewerContent({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { width, scale } = useWindowDimensions();
+  const value = "uri" in source ? source.uri : source.base64;
+  const [previous, setPrevious] = useState(value);
+  const [index, setIndex] = useState(0);
   const [zoomed, setZoomed] = useState(false);
+  if (previous !== value) {
+    setPrevious(value);
+    setIndex(0);
+    setZoomed(false);
+  }
   const document = useDocumentPages(
     source,
     Math.min(MAX_RENDER_WIDTH, Math.round(width * scale * ZOOM_SCALE)),
@@ -107,13 +118,16 @@ function ViewerContent({
   const fitWidth = width - insets.left - insets.right - GUTTER * 2;
   const pageWidth = zoomed ? fitWidth * ZOOM_SCALE : fitWidth;
 
+  const paged = mode === "paged" && document.pages.length > 1;
+  const current = paged ? Math.min(index, document.pages.length - 1) : 0;
+  const visiblePages = paged ? document.pages.slice(current, current + 1) : document.pages;
   const pages = (
     <View style={{ gap: GUTTER * 2 }}>
-      {document.pages.map((page, index) => (
+      {visiblePages.map((page, offset) => (
         <ViewerPage
-          key={`${document.attempt}:${index}`}
+          key={`${document.attempt}:${current + offset}`}
           label={heading}
-          number={index + 1}
+          number={current + offset + 1}
           onError={document.reportPageError}
           page={page}
           pageCount={document.pageCount}
@@ -143,16 +157,37 @@ function ViewerContent({
         title={heading}
       />
       {ready ? (
-        <ScrollView
-          contentContainerStyle={{
-            paddingTop: GUTTER,
-            paddingLeft: insets.left + GUTTER,
-            paddingRight: insets.right + GUTTER,
-            paddingBottom: insets.bottom + GUTTER * 2,
-          }}
-        >
-          {zoomed ? <ScrollView horizontal>{pages}</ScrollView> : pages}
-        </ScrollView>
+        <>
+          <ScrollView
+            contentContainerStyle={{
+              paddingTop: GUTTER,
+              paddingLeft: insets.left + GUTTER,
+              paddingRight: insets.right + GUTTER,
+              paddingBottom: (paged ? 0 : insets.bottom) + GUTTER * 2,
+            }}
+            key={current}
+          >
+            {zoomed ? <ScrollView horizontal>{pages}</ScrollView> : pages}
+          </ScrollView>
+          {paged ? (
+            <View
+              className="bg-bg-card pt-2"
+              style={{
+                paddingBottom: insets.bottom + GUTTER,
+                paddingLeft: insets.left,
+                paddingRight: insets.right,
+              }}
+            >
+              <Pager
+                nextLabel="Página siguiente"
+                onChange={(position) => setIndex(position - 1)}
+                position={current + 1}
+                previousLabel="Página anterior"
+                total={document.pages.length}
+              />
+            </View>
+          ) : null}
+        </>
       ) : (
         <View style={{ flex: 1, paddingBottom: insets.bottom }}>
           {document.status === DocumentStatus.LOADING ? (
@@ -182,6 +217,7 @@ function ViewerContent({
 function DocumentViewer({
   visible,
   source,
+  mode,
   title,
   onClose,
   actions,
@@ -200,9 +236,10 @@ function DocumentViewer({
       visible={visible && source !== null}
     >
       <View style={[{ flex: 1 }, themeVars]} testID={testID}>
-        {source ? (
+        {visible && source ? (
           <ViewerContent
             actions={actions}
+            mode={mode}
             onClose={onClose}
             renderer={renderer}
             source={source}

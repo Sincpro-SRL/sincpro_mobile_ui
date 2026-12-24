@@ -12,7 +12,7 @@ import { ON_DARK_SURFACE } from "@sincpro/mobile-ui/theme/on-dark-surface";
 import { cn } from "@sincpro/mobile-ui/theme/tw";
 import { Typography } from "@sincpro/mobile-ui/Typography";
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /** Fallback for the `tone="dark"` hero surface when the theme has no `bg.inverse` token. */
@@ -25,6 +25,8 @@ export interface AppBarActionProps {
   label?: string;
   onPress: () => void;
   badge?: string | number;
+  disabled?: boolean;
+  loading?: boolean;
   accessibilityLabel?: string;
   /** `tinted` highlights (primary action); `plain` is the neutral contained default. */
   tone?: "plain" | "tinted";
@@ -45,6 +47,8 @@ function AppBarAction({
   label,
   onPress,
   badge,
+  disabled = false,
+  loading = false,
   accessibilityLabel,
   tone = "plain",
   onDark = false,
@@ -52,6 +56,7 @@ function AppBarAction({
   testID,
 }: AppBarActionProps) {
   const theme = useTheme();
+  const blocked = disabled || loading;
   const bg = bare
     ? "transparent"
     : onDark
@@ -75,7 +80,9 @@ function AppBarAction({
       <Pressable
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityRole="button"
+        accessibilityState={{ disabled: blocked, busy: loading }}
         className="flex-row items-center justify-center gap-1.5"
+        disabled={blocked}
         hitSlop={6}
         onPress={onPress}
         style={{
@@ -85,11 +92,16 @@ function AppBarAction({
           paddingVertical: 8,
           borderRadius: 999,
           backgroundColor: bg,
+          opacity: disabled && !loading ? 0.5 : 1,
           ...(showBorder ? { borderWidth: 1, borderColor: theme.border.light } : null),
         }}
         testID={testID}
       >
-        {icon ? <Icon color={iconColor} name={icon} size={16} /> : null}
+        {loading ? (
+          <ActivityIndicator color={iconColor} />
+        ) : icon ? (
+          <Icon color={iconColor} name={icon} size={16} />
+        ) : null}
         <Typography.Text
           semibold
           style={{ color: iconColor, flexShrink: 1 }}
@@ -105,7 +117,9 @@ function AppBarAction({
     <Pressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
+      accessibilityState={{ disabled: blocked, busy: loading }}
       className="items-center justify-center"
+      disabled={blocked}
       hitSlop={6}
       onPress={onPress}
       style={{
@@ -113,12 +127,19 @@ function AppBarAction({
         height: 48,
         borderRadius: 12,
         backgroundColor: bg,
+        opacity: disabled && !loading ? 0.5 : 1,
         ...(showBorder ? { borderWidth: 1, borderColor: theme.border.light } : null),
       }}
       testID={testID}
     >
-      <Icon color={iconColor} name={icon ?? "circle"} size={bare ? 24 : 20} />
-      {badge != null ? <CountBadge anchor={{ top: -4, right: -4 }} count={badge} /> : null}
+      {loading ? (
+        <ActivityIndicator color={iconColor} />
+      ) : (
+        <Icon color={iconColor} name={icon ?? "circle"} size={bare ? 24 : 20} />
+      )}
+      {!loading && badge != null ? (
+        <CountBadge anchor={{ top: -4, right: -4 }} count={badge} />
+      ) : null}
     </Pressable>
   );
 }

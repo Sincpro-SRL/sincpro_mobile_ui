@@ -1,5 +1,6 @@
 import Accordion from "@sincpro/mobile-ui/Display/Display.Accordion";
 import AmountSummary from "@sincpro/mobile-ui/Display/Display.AmountSummary";
+import Attachments from "@sincpro/mobile-ui/Display/Display.Attachments";
 import Avatar from "@sincpro/mobile-ui/Display/Display.Avatar";
 import AvatarGroup from "@sincpro/mobile-ui/Display/Display.AvatarGroup";
 import Badge, {
@@ -50,12 +51,19 @@ import Tag from "@sincpro/mobile-ui/Display/Display.Tag";
 import Timeline from "@sincpro/mobile-ui/Display/Display.Timeline";
 import Tooltip from "@sincpro/mobile-ui/Display/Display.Tooltip";
 
+export type {
+  AttachmentFile,
+  AttachmentRowProps,
+  AttachmentsProps,
+  AttachmentTransfer,
+} from "@sincpro/mobile-ui/Display/Display.Attachments";
 export const Display = {
   StatusBadge,
   AmountSummary,
   Badge,
   BadgeVariants,
   Accordion,
+  Attachments,
   Avatar,
   AvatarGroup,
   Card,
